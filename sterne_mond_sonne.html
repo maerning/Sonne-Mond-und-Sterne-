@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Nur Sonne, Mond und Sterne? &middot; Physik Kl. 7</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,Arial,sans-serif;
+  background:#07091a;color:#dde6ff;min-height:100vh;line-height:1.65}
+:root{
+  --bg-deep:#07091a;--bg-card:rgba(13,22,60,0.88);
+  --blue:#4a8fff;--gold:#f0c040;--green:#4caf50;--red:#e53935;--amber:#ff9800;
+  --text:#dde6ff;--dim:#8899cc;--border:rgba(74,143,255,0.22);
+  --radius:12px;--shadow:0 4px 28px rgba(0,0,30,0.55)
+}
+#top-nav{position:sticky;top:0;z-index:200;background:rgba(7,9,26,0.97);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:10px 16px;gap:12px}
+.nav-title{font-size:.82rem;color:var(--dim);flex:1}
+.nav-player{font-size:.82rem;color:var(--blue);font-weight:600;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;max-width:50%}
+#starfield{position:fixed;inset:0;z-index:0;pointer-events:none}
+#game-wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:14px 14px 60px}
+.hud{display:flex;align-items:center;justify-content:space-between;background:var(--bg-card);
+  border:1px solid var(--border);border-radius:var(--radius);padding:9px 16px;
+  margin-bottom:14px;gap:10px;backdrop-filter:blur(6px)}
+.hud-chapter{font-size:.75rem;color:var(--dim);flex:1;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.hud-score{font-size:.9rem;color:var(--gold);font-weight:700;white-space:nowrap}
+.prog-wrap{width:90px;height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;flex-shrink:0}
+.prog-fill{height:100%;background:linear-gradient(to right,var(--blue),#6af);border-radius:3px;transition:width .5s ease}
+.scene-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:24px;backdrop-filter:blur(8px);box-shadow:var(--shadow);animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.chapter-label{font-size:.7rem;color:var(--blue);text-transform:uppercase;letter-spacing:1.5px;
+  font-weight:700;margin-bottom:5px}
+.scene-title{font-size:1.3rem;font-weight:700;color:#fff;margin-bottom:16px;line-height:1.3}
+.narrative{margin-bottom:20px}
+.narrative p{margin-bottom:11px;font-size:.97rem;color:var(--text);line-height:1.7}
+.narrative p:last-child{margin-bottom:0}
+.scene-sep{height:1px;background:var(--border);margin:18px 0;opacity:.5}
+.dialog{display:flex;gap:12px;background:rgba(74,143,255,.07);border:1px solid rgba(74,143,255,.2);
+  border-radius:10px;padding:13px;margin:14px 0}
+.dialog-icon{font-size:1.5rem;flex-shrink:0;line-height:1;margin-top:2px}
+.dialog-name{font-size:.75rem;font-weight:700;color:var(--blue);margin-bottom:3px}
+.dialog-text{font-size:.92rem;font-style:italic;color:var(--text);line-height:1.6}
+.info-box{background:rgba(0,55,25,.35);border-left:3px solid var(--green);
+  border-radius:0 8px 8px 0;padding:14px;margin:16px 0}
+.info-box-title{font-size:.7rem;text-transform:uppercase;letter-spacing:1px;
+  color:var(--green);font-weight:700;margin-bottom:8px}
+.info-box p{font-size:.88rem;color:#b0e8c0;margin-bottom:6px;line-height:1.6}
+.info-box p:last-child{margin-bottom:0}
+/* READ TIMER */
+.read-timer{margin:18px 0 4px;transition:opacity .3s}
+.read-label{font-size:.8rem;color:var(--dim);margin-bottom:7px;font-style:italic;text-align:center}
+.read-bar-wrap{height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}
+.read-bar{height:100%;background:linear-gradient(to right,var(--blue),#6af);width:0%}
+/* QUIZ */
+.quiz-q{font-size:1rem;font-weight:700;color:var(--gold);margin-bottom:13px;line-height:1.4}
+.options{display:flex;flex-direction:column;gap:9px}
+.opt-btn{display:flex;align-items:flex-start;gap:10px;background:rgba(20,40,100,.38);
+  border:1px solid var(--border);border-radius:10px;padding:12px 15px;color:var(--text);
+  cursor:pointer;text-align:left;font-size:.93rem;transition:all .18s;width:100%;
+  line-height:1.5;font-family:inherit}
+.opt-btn:hover:not(:disabled){background:rgba(40,80,180,.42);border-color:var(--blue);transform:translateX(3px)}
+.opt-letter{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+  background:rgba(74,143,255,.15);border:1px solid var(--border);border-radius:50%;
+  font-size:.75rem;font-weight:700;color:var(--blue);flex-shrink:0;margin-top:2px;transition:all .2s}
+.opt-btn.correct{background:rgba(0,100,0,.38);border-color:var(--green)}
+.opt-btn.correct .opt-letter{background:var(--green);border-color:var(--green);color:#fff}
+.opt-btn.tried{background:rgba(60,20,20,.35);border-color:rgba(229,57,53,.35);opacity:.65;cursor:default}
+.opt-btn.tried .opt-letter{background:rgba(229,57,53,.4);border-color:var(--red);color:#ffaaaa}
+.opt-btn:disabled{cursor:default}
+.try-msg{display:none;margin-top:11px;padding:11px 14px;border-radius:9px;font-size:.88rem;
+  line-height:1.5;background:rgba(80,40,0,.35);border:1px solid rgba(255,152,0,.4);color:#ffcc80}
+.try-msg.vis{display:block}
+.fb-box{margin-top:13px;padding:12px 15px;border-radius:10px;font-size:.9rem;line-height:1.55;
+  background:rgba(0,80,0,.35);border:1px solid var(--green);color:#90ee90}
+.btn-cont{display:inline-block;margin-top:18px;padding:11px 26px;
+  background:linear-gradient(135deg,#1a3a8a,#2a5298);border:1px solid rgba(100,160,255,.45);
+  border-radius:24px;color:#fff;font-size:.93rem;font-weight:600;cursor:pointer;
+  transition:all .2s;font-family:inherit}
+.btn-cont:hover{background:linear-gradient(135deg,#2040a0,#3060b0);box-shadow:0 0 18px rgba(74,143,255,.35)}
+.btn-check{padding:10px 22px;background:rgba(74,143,255,.18);border:1px solid var(--blue);
+  border-radius:22px;color:var(--blue);font-size:.9rem;font-weight:600;cursor:pointer;
+  transition:all .2s;margin-top:14px;font-family:inherit;display:block}
+.btn-check:hover:not(:disabled){background:rgba(74,143,255,.32)}
+.btn-check:disabled{opacity:.45;cursor:default}
+.score-hint{font-size:.75rem;color:var(--dim);margin-top:8px;text-align:right}
+/* LOGIN */
+.login-form{max-width:380px;margin:0 auto;text-align:left}
+.login-field{margin-bottom:14px}
+.login-field label{display:block;font-size:.78rem;color:var(--dim);margin-bottom:5px;
+  text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+.login-field input{width:100%;background:rgba(5,10,40,.85);border:1px solid rgba(74,143,255,.3);
+  border-radius:8px;color:var(--text);padding:10px 13px;font-size:.95rem;font-family:inherit;
+  outline:none;transition:border .2s}
+.login-field input:focus{border-color:var(--blue)}
+.login-err{color:var(--red);font-size:.82rem;margin-bottom:10px;display:none}
+.login-err.vis{display:block}
+/* INTRO */
+.intro-screen{text-align:center;padding:20px 8px}
+.intro-screen h1{font-size:clamp(1.4rem,5vw,2.1rem);font-weight:800;color:#fff;line-height:1.2;margin-bottom:6px}
+.intro-sub{font-size:1rem;color:var(--blue);margin-bottom:18px}
+.intro-meta{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:18px}
+.badge{padding:4px 11px;border-radius:16px;border:1px solid var(--border);font-size:.76rem;color:var(--dim)}
+.intro-desc{font-size:.93rem;color:var(--text);max-width:460px;margin:0 auto 22px;line-height:1.75}
+.btn-start{padding:13px 34px;background:linear-gradient(135deg,#1a5028,#2d8a45);
+  border:2px solid var(--green);border-radius:26px;color:#fff;font-size:1rem;
+  font-weight:700;cursor:pointer;transition:all .25s;font-family:inherit;margin-top:14px;width:100%}
+.btn-start:hover{box-shadow:0 0 22px rgba(76,175,80,.4);transform:scale(1.02)}
+/* SORT */
+.sort-prompt{font-size:.85rem;color:var(--dim);margin-bottom:12px;font-style:italic;line-height:1.5}
+.sort-tiles{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+.sort-tile{display:flex;align-items:center;gap:9px;background:rgba(20,40,100,.38);
+  border:1px solid var(--border);border-radius:10px;padding:10px 15px;color:var(--text);
+  cursor:pointer;font-size:.92rem;transition:all .18s;user-select:none}
+.sort-tile:hover:not(.locked){background:rgba(40,80,180,.42);border-color:var(--blue)}
+.sort-tile.selected{background:rgba(74,143,255,.18);border-color:var(--blue)}
+.sort-tile.pos-ok{background:rgba(0,100,0,.32);border-color:var(--green);cursor:default}
+.sort-tile.pos-err{background:rgba(80,0,0,.28);border-color:var(--red);cursor:default}
+.sort-tile.locked{cursor:default}
+.sort-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
+  border-radius:50%;font-size:.75rem;font-weight:700;flex-shrink:0}
+.sort-num.filled{background:var(--blue);color:#fff}
+.sort-num.empty{background:rgba(74,143,255,.12);border:1px solid rgba(74,143,255,.25);color:transparent}
+/* COLMATCH */
+.colmatch-hint{font-size:.85rem;color:var(--dim);margin-bottom:10px;font-style:italic;line-height:1.5}
+.colmatch-active-ind{display:none;padding:7px 12px;border-radius:8px;font-size:.83rem;
+  color:var(--gold);background:rgba(240,192,64,.08);border:1px solid rgba(240,192,64,.3);
+  margin-bottom:10px;text-align:center}
+.colmatch-active-ind.vis{display:block}
+.colmatch-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+@media(max-width:520px){.colmatch-cols{grid-template-columns:1fr}}
+.cm-col-label{font-size:.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--dim);
+  font-weight:700;margin-bottom:7px}
+.cm-items{display:flex;flex-direction:column;gap:7px}
+.cm-item{padding:10px 12px;border-radius:9px;border:1px solid var(--border);
+  background:rgba(20,40,100,.33);font-size:.85rem;color:var(--text);cursor:pointer;
+  transition:all .2s;line-height:1.45;min-height:46px;display:flex;align-items:center;gap:8px}
+.cm-item:hover:not(.matched):not(.locked){border-color:var(--blue);background:rgba(40,80,180,.32)}
+.cm-item.active{border-color:var(--gold);background:rgba(240,192,64,.09);color:#fff}
+.cm-item.matched{cursor:pointer}
+.cm-item.pos-ok{border-color:var(--green);background:rgba(0,100,0,.2);cursor:default}
+.cm-item.pos-err{border-color:var(--red);background:rgba(100,0,0,.2);cursor:default}
+.cm-item.locked{cursor:default}
+.cm-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0;
+  border:1px solid rgba(74,143,255,.3);transition:background .2s,border-color .2s}
+/* SUMMARY / REFLECTION / END */
+.sum-list{margin:14px 0;display:flex;flex-direction:column;gap:9px}
+.sum-item{display:flex;gap:11px;align-items:flex-start;background:rgba(0,60,30,.2);
+  border:1px solid rgba(76,175,80,.2);border-radius:10px;padding:11px 13px}
+.sum-icon{font-size:1.15rem;flex-shrink:0;margin-top:2px}
+.sum-text{font-size:.9rem;color:var(--text);line-height:1.6}
+.ref-opts{display:flex;flex-direction:column;gap:11px;margin:14px 0}
+.ref-btn{background:rgba(20,40,100,.38);border:1px solid var(--border);border-radius:11px;
+  padding:13px 15px;color:var(--text);font-size:.9rem;cursor:pointer;text-align:left;
+  transition:all .2s;line-height:1.55;font-family:inherit}
+.ref-btn:hover{border-color:var(--gold);background:rgba(240,192,64,.07)}
+.ref-btn.sel{border-color:var(--gold);background:rgba(240,192,64,.09)}
+.score-final{text-align:center;padding:18px 0}
+.medal{font-size:4rem;display:block;margin:10px 0;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.score-big{font-size:2.8rem;font-weight:800;color:var(--gold)}
+.score-sub{color:#90ee90;font-size:.9rem;margin-top:4px}
+.btn-restart{padding:11px 26px;background:rgba(74,143,255,.18);border:1px solid var(--blue);
+  border-radius:22px;color:var(--blue);font-size:.9rem;font-weight:600;cursor:pointer;
+  transition:all .2s;margin-top:16px;font-family:inherit}
+.btn-restart:hover{background:rgba(74,143,255,.3)}
+@media(max-width:480px){
+  .scene-card{padding:16px}.scene-title{font-size:1.1rem}
+  .hud-chapter{display:none}.prog-wrap{width:65px}.nav-title{font-size:.72rem}
+}
+
+.hidden{display:none!important}
+/* ── LEHRERANSICHT ── */
+.btn-teacher{background:none;border:1px solid rgba(74,143,255,.3);border-radius:16px;
+  color:var(--dim);font-size:.72rem;padding:4px 10px;cursor:pointer;
+  font-family:inherit;transition:all .2s;white-space:nowrap}
+.btn-teacher:hover{border-color:var(--blue);color:var(--blue)}
+.t-overlay{position:fixed;inset:0;z-index:9000;background:rgba(0,0,10,.82);
+  backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;
+  padding:16px;overflow-y:auto}
+.t-overlay.hidden{display:none}
+.t-modal{background:#0d163c;border:1px solid var(--border);border-radius:16px;
+  width:100%;max-width:860px;box-shadow:0 8px 48px rgba(0,0,40,.7);
+  animation:fadeUp .3s ease;overflow:hidden}
+.t-header{display:flex;align-items:center;gap:12px;padding:18px 22px 14px;
+  border-bottom:1px solid var(--border)}
+.t-title{font-size:1rem;font-weight:700;color:#fff;flex:1}
+.t-close{background:none;border:none;color:var(--dim);font-size:1.4rem;cursor:pointer;
+  line-height:1;padding:2px 6px;border-radius:6px;transition:color .2s}
+.t-close:hover{color:#fff}
+.t-body{padding:22px}
+/* password */
+.t-pw-form{display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 0}
+.t-pw-label{font-size:.88rem;color:var(--dim)}
+.t-pw-row{display:flex;gap:10px;width:100%;max-width:320px}
+.t-pw-row input{flex:1;background:rgba(255,255,255,.07);border:1px solid var(--border);
+  border-radius:8px;color:#fff;padding:9px 13px;font-size:.95rem;font-family:inherit;outline:none}
+.t-pw-row input:focus{border-color:var(--blue)}
+.t-pw-row button{padding:9px 18px;background:var(--blue);border:none;border-radius:8px;
+  color:#fff;font-weight:600;cursor:pointer;font-family:inherit;font-size:.9rem;transition:opacity .2s}
+.t-pw-row button:hover{opacity:.85}
+.t-pw-err{color:var(--red);font-size:.82rem;min-height:1em}
+/* stats bar */
+.t-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.t-stat{background:rgba(74,143,255,.1);border:1px solid var(--border);border-radius:10px;
+  padding:10px 16px;flex:1;min-width:110px;text-align:center}
+.t-stat-val{font-size:1.4rem;font-weight:800;color:var(--gold);display:block}
+.t-stat-lbl{font-size:.72rem;color:var(--dim);margin-top:2px}
+/* toolbar */
+.t-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.t-toolbar label{font-size:.8rem;color:var(--dim);white-space:nowrap}
+.t-toolbar select{background:rgba(255,255,255,.07);border:1px solid var(--border);
+  border-radius:7px;color:#fff;padding:5px 10px;font-size:.82rem;font-family:inherit;cursor:pointer}
+.t-toolbar select option{background:#0d163c}
+.t-btn{padding:6px 14px;border:1px solid var(--border);border-radius:7px;background:none;
+  color:var(--dim);font-size:.8rem;cursor:pointer;font-family:inherit;transition:all .2s;white-space:nowrap}
+.t-btn:hover{border-color:var(--blue);color:var(--blue)}
+.t-btn.danger:hover{border-color:var(--red);color:var(--red)}
+.t-spacer{flex:1}
+/* table */
+.t-table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+.t-table{width:100%;border-collapse:collapse;font-size:.87rem}
+.t-table th{background:rgba(74,143,255,.13);padding:10px 14px;text-align:left;
+  color:var(--blue);font-size:.75rem;text-transform:uppercase;letter-spacing:.8px;
+  border-bottom:1px solid var(--border);cursor:pointer;white-space:nowrap;user-select:none}
+.t-table th:hover{color:#fff}
+.t-table th .sort-arrow{margin-left:4px;opacity:.5}
+.t-table td{padding:9px 14px;border-bottom:1px solid rgba(74,143,255,.08);
+  color:var(--text);vertical-align:middle}
+.t-table tr:last-child td{border-bottom:none}
+.t-table tr:hover td{background:rgba(74,143,255,.06)}
+.t-score-bar{display:flex;align-items:center;gap:7px}
+.t-bar-bg{flex:1;height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+.t-bar-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.t-empty{text-align:center;padding:30px;color:var(--dim);font-size:.9rem}
+.t-confirm{background:rgba(229,57,53,.12);border:1px solid rgba(229,57,53,.35);
+  border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:12px;
+  flex-wrap:wrap;margin-bottom:14px;font-size:.85rem}
+.t-confirm.hidden{display:none}
+@media(max-width:520px){
+  .t-modal{border-radius:12px}.t-body{padding:14px}
+  .t-table th,.t-table td{padding:8px 10px;font-size:.8rem}
+}
+</style>
+</head>
+<body>
+<canvas id="starfield"></canvas>
+<nav id="top-nav">
+  <span class="nav-title">Nur Sonne, Mond und Sterne? &middot; Physik Kl. 7 &middot; Gymnasium NRW</span>
+  <span class="nav-player" id="nav-player"></span>
+  <button class="btn-teacher" onclick="openTeacher()" title="Lehreransicht">🔐 Lehrkraft</button>
+</nav>
+
+<!-- ── LEHRERANSICHT OVERLAY ── -->
+<div id="teacher-overlay" class="t-overlay hidden">
+  <div class="t-modal">
+    <div class="t-header">
+      <span class="t-title">🔭 Lehreransicht – Schülerergebnisse</span>
+      <button class="t-close" onclick="closeTeacher()" title="Schließen">×</button>
+    </div>
+    <div class="t-body">
+
+      <!-- Passwort-Eingabe -->
+      <div id="t-pw-screen">
+        <div class="t-pw-form">
+          <p class="t-pw-label">Bitte gib das Lehrerpasswort ein:</p>
+          <div class="t-pw-row">
+            <input type="password" id="t-pw-input" placeholder="Passwort"
+              onkeydown="if(event.key==='Enter')checkTeacherPw()">
+            <button onclick="checkTeacherPw()">Öffnen</button>
+          </div>
+          <div class="t-pw-err" id="t-pw-err"></div>
+        </div>
+      </div>
+
+      <!-- Ergebnis-Ansicht -->
+      <div id="t-results-screen" class="hidden">
+        <div class="t-stats" id="t-stats"></div>
+        <div class="t-confirm hidden" id="t-confirm">
+          <span>Alle gespeicherten Ergebnisse wirklich löschen?</span>
+          <button class="t-btn danger" onclick="confirmClear()">Ja, löschen</button>
+          <button class="t-btn" onclick="document.getElementById('t-confirm').classList.add('hidden')">Abbrechen</button>
+        </div>
+        <div class="t-toolbar">
+          <label>Sortieren nach:</label>
+          <select id="t-sort-sel" onchange="renderTeacherTable()">
+            <option value="ts_desc">Datum (neueste zuerst)</option>
+            <option value="score_desc">Punkte (höchste zuerst)</option>
+            <option value="score_asc">Punkte (niedrigste zuerst)</option>
+            <option value="name_asc">Name (A–Z)</option>
+            <option value="klasse_asc">Klasse (A–Z)</option>
+          </select>
+          <div class="t-spacer"></div>
+          <button class="t-btn" onclick="exportCSV()">⬇ CSV exportieren</button>
+          <button class="t-btn danger" onclick="document.getElementById('t-confirm').classList.remove('hidden')">🗑 Daten löschen</button>
+        </div>
+        <div class="t-table-wrap">
+          <table class="t-table" id="t-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Klasse</th>
+                <th>Punkte</th>
+                <th>Fehler</th>
+                <th>Datum / Uhrzeit</th>
+              </tr>
+            </thead>
+            <tbody id="t-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<div id="game-wrap">
+  <div class="hud" id="hud">
+    <span class="hud-chapter" id="hud-chapter">Einstieg</span>
+    <span class="hud-score" id="hud-score">0 Pkt.</span>
+    <div class="prog-wrap"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+  <div id="scene-container"></div>
+</div>
+<script>
+(function(){
+  var cv=document.getElementById('starfield'),ctx=cv.getContext('2d'),stars=[];
+  function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight;}
+  function init(){resize();stars=Array.from({length:200},function(){return{x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.1+.2,a:Math.random(),da:(Math.random()-.5)*.003};});}
+  function draw(){ctx.clearRect(0,0,cv.width,cv.height);stars.forEach(function(s){s.a=Math.max(.08,Math.min(1,s.a+s.da));if(s.a<=.08||s.a>=1)s.da*=-1;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,2*Math.PI);ctx.fillStyle="rgba(215,225,255,"+s.a+")";ctx.fill();});requestAnimationFrame(draw);}
+  init();draw();window.addEventListener('resize',init);
+})();
+
+var state={sceneIdx:0,score:0,name:'',klasse:'',totalWrong:0};
+var TOTAL=22;
+var currentId='intro';
+
+function updateHUD(chapter){
+  document.getElementById('hud-chapter').textContent=chapter||'';
+  document.getElementById('hud-score').textContent=state.score+' Pkt.';
+  document.getElementById('prog-fill').style.width=Math.min(100,Math.round((state.sceneIdx/TOTAL)*100))+'%';
+}
+function goTo(id){
+  currentId=id;
+  var sc=SCENES.find(function(s){return s.id===id;});
+  if(sc){state.sceneIdx++;render(sc);}
+}
+function shuffle(arr){
+  var a=arr.slice();
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+  return a;
+}
+
+function render(sc){
+  var container=document.getElementById('scene-container');
+  container.innerHTML='';
+  var card=document.createElement('div');card.className='scene-card';
+  var map={intro:renderIntro,story:renderStory,quiz:renderQuiz,sort:renderSort,colmatch:renderColMatch,summary:renderSummary,reflection:renderReflection,end:renderEnd};
+  (map[sc.type]||renderStory)(card,sc);
+  container.appendChild(card);
+  updateHUD(sc.chapter||'');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* HELPERS */
+function chapLbl(sc,card){if(!sc.chapter)return;var d=document.createElement('div');d.className='chapter-label';d.textContent=sc.chapter;card.appendChild(d);}
+function titleEl(sc,card){var h=document.createElement('h2');h.className='scene-title';h.textContent=sc.title;card.appendChild(h);}
+function narrativeEl(ps,card){
+  if(!ps)return;
+  // accept both a single string and an array
+  if(typeof ps==='string')ps=[ps];
+  if(!ps.length)return;
+  var div=document.createElement('div');div.className='narrative';
+  ps.forEach(function(p){var el=document.createElement('p');el.innerHTML=p;div.appendChild(el);});
+  card.appendChild(div);
+}
+function infoBoxEl(ib,card){
+  if(!ib)return;
+  var box=document.createElement('div');box.className='info-box';
+  // accept both a plain string and an object {title, items:[]}
+  if(typeof ib==='string'){
+    var p=document.createElement('p');p.innerHTML=ib;box.appendChild(p);
+  } else {
+    if(ib.title){var t=document.createElement('div');t.className='info-box-title';t.textContent=ib.title;box.appendChild(t);}
+    (ib.items||[]).forEach(function(item){var p=document.createElement('p');p.innerHTML=item;box.appendChild(p);});
+  }
+  card.appendChild(box);
+}
+function dialogEl(d,card){
+  if(!d)return;
+  // accept both an array of plain-text lines and a legacy {icon,name,text} object
+  if(Array.isArray(d)){
+    d.forEach(function(line){
+      var box=document.createElement('div');box.className='dialog';
+      // try to split "Speaker: text" into name + text
+      var colon=line.indexOf(': ');
+      if(colon>0){
+        var spk=line.slice(0,colon).replace(/^"/,'').replace(/"$/,'');
+        var txt=line.slice(colon+2).replace(/^"/,'').replace(/"$/,'');
+        var icon=spk.indexOf('Fischer')>=0?'🔭':'👩‍🔬';
+        box.innerHTML='<div class="dialog-icon">'+icon+'</div><div><div class="dialog-name">'+spk+'</div><div class="dialog-text">'+txt+'</div></div>';
+      } else {
+        box.innerHTML='<div class="dialog-text">'+line+'</div>';
+      }
+      card.appendChild(box);
+    });
+  } else {
+    var box=document.createElement('div');box.className='dialog';
+    box.innerHTML='<div class="dialog-icon">'+(d.icon||'💬')+'</div><div><div class="dialog-name">'+(d.name||'')+'</div><div class="dialog-text">'+(d.text||'')+'</div></div>';
+    card.appendChild(box);
+  }
+}
+function sepEl(card){var s=document.createElement('div');s.className='scene-sep';card.appendChild(s);}
+function contBtn(label,card,nextId){var btn=document.createElement('button');btn.className='btn-cont';btn.textContent=label||'Weiter →';btn.onclick=function(){goTo(nextId);};card.appendChild(btn);}
+
+/* LESEZEIT – berechnet Verzögerung anhand der Wortanzahl im Szenentext.
+   Richtwert: 300 ms/Wort ≈ 200 Wörter/min (Klasse 7).
+   minMs: Untergrenze; extraMs: Bonus z. B. für die Quizfrage selbst. */
+function calcReadDelay(sc,minMs,extraMs){
+  var text='';
+  if(sc.narrative){var ns=typeof sc.narrative==='string'?[sc.narrative]:sc.narrative;text+=ns.join(' ');}
+  if(sc.dialog){var ds=Array.isArray(sc.dialog)?sc.dialog:[(sc.dialog.text||'')];text+=' '+ds.join(' ');}
+  if(sc.dialog2){var ds2=Array.isArray(sc.dialog2)?sc.dialog2:[(sc.dialog2.text||'')];text+=' '+ds2.join(' ');}
+  if(sc.infoBox){text+=' '+(typeof sc.infoBox==='string'?sc.infoBox:((sc.infoBox.title||'')+' '+(sc.infoBox.items||[]).join(' ')));}
+  if(sc.question)text+=' '+sc.question;
+  var words=text.trim().split(/\s+/).filter(Boolean).length;
+  var ms=words*300+(extraMs||0);
+  return Math.max(minMs||5000,Math.min(90000,ms));
+}
+
+/* READ TIMER – Fortschrittsbalken mit Sekunden-Countdown */
+function addReadTimer(card,delayMs,callback){
+  var secs=Math.round(delayMs/1000);
+  var lid='rl'+Math.random().toString(36).slice(2);
+  var timerDiv=document.createElement('div');timerDiv.className='read-timer';
+  timerDiv.innerHTML='<div class="read-label" id="'+lid+'">Lies den Text aufmerksam – noch '+secs+' Sekunden …</div>'
+    +'<div class="read-bar-wrap"><div class="read-bar"></div></div>';
+  card.appendChild(timerDiv);
+  var bar=timerDiv.querySelector('.read-bar');
+  var label=timerDiv.querySelector('#'+lid);
+  var start=Date.now();
+  function tick(){
+    var elapsed=Date.now()-start;
+    var p=Math.min(1,elapsed/delayMs);
+    bar.style.width=(p*100)+'%';
+    var rem=Math.ceil((delayMs-elapsed)/1000);
+    if(label&&rem>0)label.textContent='Lies den Text aufmerksam – noch '+rem+(rem===1?' Sekunde …':' Sekunden …');
+    if(p<1){requestAnimationFrame(tick);}
+    else{timerDiv.style.opacity='0';setTimeout(function(){timerDiv.remove();callback();},300);}
+  }
+  requestAnimationFrame(tick);
+}
+
+/* INTRO + LOGIN */
+function renderIntro(card){
+  card.innerHTML='<div class="intro-screen">'
+    +'<div class="chapter-label">Interaktives Textabenteuer · Physik</div>'
+    +'<h1>Nur Sonne, Mond und Sterne?</h1>'
+    +'<p class="intro-sub">Eine Nacht an der Forschungssternwarte</p>'
+    +'<div class="intro-meta">'
+    +'<span class="badge">Klasse 7 · Gymnasium NRW</span>'
+    +'<span class="badge">⏱ ca. 40 Minuten</span>'
+    +'<span class="badge">Fach: Physik</span>'
+    +'</div>'
+    +'<p class="intro-desc">Du bist Praktikant·in an der Forschungssternwarte Hohenpeißenberg. In dieser Nacht wirst du gebraucht. Lies genau – die richtigen Antworten stecken immer im Text.</p>'
+    +'<div class="login-form">'
+    +'<div class="login-field"><label for="inp-name">Dein Name</label>'
+    +'<input type="text" id="inp-name" placeholder="Vorname Nachname" maxlength="60" autocomplete="name"></div>'
+    +'<div class="login-field"><label for="inp-klasse">Deine Klasse</label>'
+    +'<input type="text" id="inp-klasse" placeholder="z. B. 7a" maxlength="20"></div>'
+    +'<div class="login-err" id="login-err">Bitte gib deinen Namen und deine Klasse ein.</div>'
+    +'<button class="btn-start" onclick="startGame()">Jetzt starten →</button>'
+    +'</div></div>';
+  if(state.name){
+    setTimeout(function(){
+      var n=document.getElementById('inp-name');var k=document.getElementById('inp-klasse');
+      if(n)n.value=state.name;if(k)k.value=state.klasse;
+    },50);
+  }
+  setTimeout(function(){
+    var n=document.getElementById('inp-name');var k=document.getElementById('inp-klasse');
+    if(n)n.addEventListener('keydown',function(e){if(e.key==='Enter'&&k)k.focus();});
+    if(k)k.addEventListener('keydown',function(e){if(e.key==='Enter')startGame();});
+  },50);
+}
+function startGame(){
+  var n=(document.getElementById('inp-name').value||'').trim();
+  var k=(document.getElementById('inp-klasse').value||'').trim();
+  if(!n||!k){document.getElementById('login-err').classList.add('vis');return;}
+  state.name=n;state.klasse=k;
+  document.getElementById('nav-player').textContent=n+' · '+k;
+  goTo('briefing');
+}
+
+/* STORY – Lesezeit anhand Wortanzahl (min 6 s) */
+function renderStory(card,sc){
+  chapLbl(sc,card);titleEl(sc,card);
+  if(sc.dialog)dialogEl(sc.dialog,card);
+  narrativeEl(sc.narrative,card);
+  if(sc.infoBox)infoBoxEl(sc.infoBox,card);
+  if(sc.dialog2)dialogEl(sc.dialog2,card);
+  addReadTimer(card,calcReadDelay(sc,6000),function(){contBtn(sc.btnLabel,card,sc.next);});
+}
+
+/* QUIZ – Lesezeit anhand Wortanzahl (min 8 s) + 4 s Bonus für die Frage */
+function renderQuiz(card,sc){
+  chapLbl(sc,card);titleEl(sc,card);
+  narrativeEl(sc.narrative,card);
+  if(sc.dialog)dialogEl(sc.dialog,card);
+  if(sc.infoBox)infoBoxEl(sc.infoBox,card);
+  sepEl(card);
+
+  var quizWrap=document.createElement('div');
+  quizWrap.style.display='none';
+  card.appendChild(quizWrap);
+
+  addReadTimer(card,calcReadDelay(sc,8000,4000),function(){
+    quizWrap.style.display='block';
+    quizWrap.style.animation='fadeUp .4s ease';
+    buildQuiz(quizWrap,sc);
+  });
+}
+
+function buildQuiz(wrap,sc){
+  var qEl=document.createElement('div');qEl.className='quiz-q';qEl.textContent=sc.question;wrap.appendChild(qEl);
+  var opts=document.createElement('div');opts.className='options';
+  var L=['A','B','C','D'];
+  var done=false,attempts=0,btns=[];
+  var tryMsg=document.createElement('div');tryMsg.className='try-msg';
+  var scoreHint=document.createElement('div');scoreHint.className='score-hint';scoreHint.textContent='Erster Versuch: 10 Pkt.';
+  var shuffled=shuffle(sc.options);
+  shuffled.forEach(function(opt,i){
+    var btn=document.createElement('button');btn.className='opt-btn';
+    btn.innerHTML='<span class="opt-letter">'+L[i]+'</span><span>'+opt.text+'</span>';
+    btn.onclick=function(){
+      if(done||btn.disabled||btn.classList.contains('tried'))return;
+      if(opt.correct){
+        done=true;btn.classList.add('correct');btns.forEach(function(b){b.disabled=true;});
+        tryMsg.classList.remove('vis');
+        var pts=attempts===0?10:attempts===1?6:attempts===2?3:1;
+        state.score+=pts;updateHUD(sc.chapter);
+        var fb=document.createElement('div');fb.className='fb-box';
+        fb.innerHTML='✓ '+opt.feedback+' <em style="color:var(--gold);font-size:.82rem">(+'+pts+' Punkte)</em>';
+        wrap.appendChild(fb);contBtn('Weiter →',wrap,sc.next);scoreHint.style.display='none';
+      }else{
+        attempts++;state.totalWrong++;btn.classList.add('tried');btn.disabled=true;
+        tryMsg.classList.add('vis');
+        var nextPts=attempts===1?6:attempts===2?3:1;
+        tryMsg.textContent=attempts===1
+          ?'Nicht korrekt. Lies den Text noch einmal – die Antwort steckt darin.'
+          :attempts===2?'Noch nicht richtig. Schau genauer hin.'
+          :'Einer der verbleibenden Versuche führt dich zum Ziel.';
+        scoreHint.textContent='Nächster Versuch: '+nextPts+' Pkt.';
+      }
+    };
+    btns.push(btn);opts.appendChild(btn);
+  });
+  wrap.appendChild(opts);wrap.appendChild(tryMsg);wrap.appendChild(scoreHint);
+}
+
+/* SORT – 12 s Leseverzögerung */
+function renderSort(card,sc){
+  chapLbl(sc,card);titleEl(sc,card);
+  narrativeEl(sc.narrative,card);sepEl(card);
+  var qEl=document.createElement('div');qEl.className='quiz-q';qEl.textContent=sc.question||'Bringe die Elemente in die richtige Reihenfolge:';card.appendChild(qEl);
+  var sortWrap=document.createElement('div');sortWrap.style.display='none';card.appendChild(sortWrap);
+  addReadTimer(card,calcReadDelay(sc,5000),function(){
+    sortWrap.style.display='block';sortWrap.style.animation='fadeUp .4s ease';
+    buildSort(sortWrap,sc);
+  });
+}
+function buildSort(wrap,sc){
+  var prompt=document.createElement('div');prompt.className='sort-prompt';
+  prompt.textContent='Klicke die Elemente in der richtigen Reihenfolge an. Nochmaliges Klicken macht die Auswahl rückgängig.';wrap.appendChild(prompt);
+  var items=shuffle(sc.items);var order=[];var tileEls=[];
+  var tilesDiv=document.createElement('div');tilesDiv.className='sort-tiles';
+  var checkBtn=document.createElement('button');checkBtn.className='btn-check';
+  checkBtn.textContent='Reihenfolge überprüfen';checkBtn.style.display='none';
+  items.forEach(function(item,i){
+    var tile=document.createElement('div');tile.className='sort-tile';
+    var numSpan=document.createElement('span');numSpan.className='sort-num empty';numSpan.textContent='·';
+    tile.appendChild(numSpan);tile.appendChild(document.createTextNode(' '+item));
+    tileEls.push({el:tile,numSpan:numSpan,item:item});
+    tile.onclick=function(){
+      if(tile.classList.contains('locked'))return;
+      var pos=order.indexOf(i);
+      if(pos===-1){order.push(i);numSpan.textContent=order.length;numSpan.className='sort-num filled';tile.classList.add('selected');}
+      else{order.splice(pos,1);numSpan.textContent='·';numSpan.className='sort-num empty';tile.classList.remove('selected');order.forEach(function(idx,k){tileEls[idx].numSpan.textContent=k+1;});}
+      checkBtn.style.display=order.length===items.length?'block':'none';
+    };
+    tilesDiv.appendChild(tile);
+  });
+  wrap.appendChild(tilesDiv);wrap.appendChild(checkBtn);
+  checkBtn.onclick=function(){
+    checkBtn.disabled=true;tileEls.forEach(function(t){t.el.classList.add('locked');});
+    var correct=0;
+    order.forEach(function(tileIdx,pos){
+      var t=tileEls[tileIdx];t.el.classList.remove('selected');
+      if(t.item===sc.items[pos]){t.el.classList.add('pos-ok');correct++;}
+      else{t.el.classList.add('pos-err');}
+    });
+    if(correct<items.length)state.totalWrong++;
+    var pts=Math.round((correct/items.length)*20);state.score+=pts;updateHUD(sc.chapter);
+    var fb=document.createElement('div');fb.className='fb-box';
+    if(correct===items.length){fb.innerHTML='✓ Alle '+items.length+' in der richtigen Reihenfolge! <em style="color:var(--gold)">(+'+pts+' Punkte)</em>';}
+    else{fb.innerHTML='<strong>'+correct+'/'+items.length+'</strong> in der richtigen Position.<br>Richtige Reihenfolge: <em style="color:#90ee90">'+sc.items.join(' → ')+'</em> <em style="color:var(--gold)">(+'+pts+' Punkte)</em>';}
+    wrap.appendChild(fb);contBtn('Weiter →',wrap,sc.next);
+  };
+}
+
+/* COLMATCH – Lesezeit anhand Wortanzahl (min 5 s) */
+function renderColMatch(card,sc){
+  chapLbl(sc,card);titleEl(sc,card);
+  narrativeEl(sc.narrative,card);sepEl(card);
+  var cmWrap=document.createElement('div');cmWrap.style.display='none';card.appendChild(cmWrap);
+  addReadTimer(card,calcReadDelay(sc,5000),function(){
+    cmWrap.style.display='block';cmWrap.style.animation='fadeUp .4s ease';
+    buildColMatch(cmWrap,sc);
+  });
+}
+function buildColMatch(wrap,sc){
+  var COLORS=['#4a8fff','#f0c040','#4caf50','#ff9800','#e040fb'];
+  var rightShuffled=shuffle(sc.pairs.map(function(p,i){return{text:p.right,pairIdx:i};}));
+  var activeLeft=null;var connections={};var checked=false;
+  var hint=document.createElement('div');hint.className='colmatch-hint';
+  hint.textContent='Klicke zuerst einen Begriff links an (er leuchtet golden auf), dann die passende Beschreibung rechts.';
+  wrap.appendChild(hint);
+  var activeInd=document.createElement('div');activeInd.className='colmatch-active-ind';wrap.appendChild(activeInd);
+  var cols=document.createElement('div');cols.className='colmatch-cols';
+  var leftCol=document.createElement('div');
+  var lT=document.createElement('div');lT.className='cm-col-label';lT.textContent='Begriffe';leftCol.appendChild(lT);
+  var lItems=document.createElement('div');lItems.className='cm-items';
+  var leftEls=[];
+  sc.pairs.forEach(function(pair,i){
+    var el=document.createElement('div');el.className='cm-item';
+    var dot=document.createElement('span');dot.className='cm-dot';
+    el.appendChild(dot);el.appendChild(document.createTextNode(' '+pair.left));
+    leftEls.push({el:el,dot:dot,pairIdx:i});
+    el.onclick=function(){
+      if(checked||el.classList.contains('pos-ok')||el.classList.contains('pos-err'))return;
+      if(activeLeft===i){activeLeft=null;el.classList.remove('active');activeInd.classList.remove('vis');}
+      else{leftEls.forEach(function(l){l.el.classList.remove('active');});activeLeft=i;el.classList.add('active');activeInd.textContent='Ausgewählt: '+pair.left+' → passende Beschreibung rechts anklicken';activeInd.classList.add('vis');}
+    };
+    lItems.appendChild(el);
+  });
+  leftCol.appendChild(lItems);
+  var rightCol=document.createElement('div');
+  var rT=document.createElement('div');rT.className='cm-col-label';rT.textContent='Beschreibungen';rightCol.appendChild(rT);
+  var rItems=document.createElement('div');rItems.className='cm-items';
+  var rightEls=[];
+  rightShuffled.forEach(function(item,j){
+    var el=document.createElement('div');el.className='cm-item';
+    var dot=document.createElement('span');dot.className='cm-dot';
+    el.appendChild(dot);el.appendChild(document.createTextNode(' '+item.text));
+    rightEls.push({el:el,dot:dot,pairIdx:item.pairIdx,j:j});
+    el.onclick=function(){
+      if(checked||activeLeft===null)return;
+      if(el.classList.contains('pos-ok')||el.classList.contains('pos-err'))return;
+      var color=COLORS[activeLeft%COLORS.length];
+      var prevR=connections[activeLeft];
+      if(prevR!==undefined){var prev=rightEls.find(function(r){return r.j===prevR;});if(prev){prev.el.classList.remove('matched');prev.dot.style.background='';prev.dot.style.borderColor='';}leftEls[activeLeft].el.classList.remove('matched');leftEls[activeLeft].dot.style.background='';leftEls[activeLeft].dot.style.borderColor='';delete connections[activeLeft];}
+      for(var k in connections){if(connections[k]===j){var pl=parseInt(k);leftEls[pl].el.classList.remove('matched');leftEls[pl].dot.style.background='';leftEls[pl].dot.style.borderColor='';delete connections[pl];break;}}
+      connections[activeLeft]=j;
+      leftEls[activeLeft].el.classList.remove('active');leftEls[activeLeft].el.classList.add('matched');
+      leftEls[activeLeft].dot.style.background=color;leftEls[activeLeft].dot.style.borderColor=color;
+      el.classList.add('matched');dot.style.background=color;dot.style.borderColor=color;
+      activeLeft=null;leftEls.forEach(function(l){l.el.classList.remove('active');});activeInd.classList.remove('vis');
+      if(Object.keys(connections).length===sc.pairs.length)checkBtn.style.display='block';
+    };
+    rItems.appendChild(el);
+  });
+  rightCol.appendChild(rItems);
+  cols.appendChild(leftCol);cols.appendChild(rightCol);wrap.appendChild(cols);
+  var checkBtn=document.createElement('button');checkBtn.className='btn-check';
+  checkBtn.textContent='Zuordnung überprüfen';checkBtn.style.display='none';wrap.appendChild(checkBtn);
+  checkBtn.onclick=function(){
+    checked=true;checkBtn.disabled=true;var correct=0;
+    sc.pairs.forEach(function(pair,leftIdx){
+      var connJ=connections[leftIdx];var rEl=rightEls.find(function(r){return r.j===connJ;});var lEl=leftEls[leftIdx];
+      lEl.el.classList.remove('matched','active');if(rEl)rEl.el.classList.remove('matched');
+      lEl.el.classList.add('locked');if(rEl)rEl.el.classList.add('locked');
+      if(rEl&&rEl.pairIdx===leftIdx){correct++;lEl.el.classList.add('pos-ok');rEl.el.classList.add('pos-ok');}
+      else{lEl.el.classList.add('pos-err');if(rEl)rEl.el.classList.add('pos-err');}
+    });
+    if(correct<sc.pairs.length)state.totalWrong++;
+    var pts=correct*10;state.score+=pts;updateHUD(sc.chapter);
+    var fb=document.createElement('div');fb.className='fb-box';
+    fb.innerHTML='<strong>'+correct+'/'+sc.pairs.length+'</strong> richtig zugeordnet.'+(correct===sc.pairs.length?' Alles korrekt! ':' ')+'<em style="color:var(--gold)">(+'+pts+' Punkte)</em>';
+    wrap.appendChild(fb);contBtn('Weiter →',wrap,sc.next);
+  };
+}
+
+/* SUMMARY */
+function renderSummary(card,sc){
+  chapLbl(sc,card);titleEl(sc,card);
+  if(sc.intro)narrativeEl([sc.intro],card);
+  var list=document.createElement('div');list.className='sum-list';
+  sc.items.forEach(function(item){var row=document.createElement('div');row.className='sum-item';row.innerHTML='<span class="sum-icon">'+item.icon+'</span><span class="sum-text">'+item.text+'</span>';list.appendChild(row);});
+  card.appendChild(list);contBtn('Zur Reflexion →',card,sc.next);
+}
+
+/* REFLECTION */
+function renderReflection(card,sc){
+  chapLbl(sc,card);titleEl(sc,card);narrativeEl([sc.intro],card);
+  var optsDiv=document.createElement('div');optsDiv.className='ref-opts';var chosen=false;
+  sc.options.forEach(function(opt){
+    var btn=document.createElement('button');btn.className='ref-btn';btn.textContent=opt.text;
+    btn.onclick=function(){
+      if(chosen)return;chosen=true;btn.classList.add('sel');
+      optsDiv.querySelectorAll('.ref-btn').forEach(function(b){if(b!==btn)b.disabled=true;});
+      var fb=document.createElement('div');fb.className='fb-box';fb.style.marginTop='12px';
+      fb.innerHTML='<strong>Gedankenanstoß:</strong><br>'+opt.feedback;
+      card.appendChild(fb);contBtn('Zum Abschluss →',card,sc.next);
+    };
+    optsDiv.appendChild(btn);
+  });
+  card.appendChild(optsDiv);
+}
+
+/* END */
+function renderEnd(card){
+  saveResult();
+  var medal=state.score>=140?'🏆':state.score>=90?'🥈':'⭐';
+  var msg=state.score>=140?'Hervorragend – du hast das Thema vollständig durchdrungen.'
+    :state.score>=90?'Sehr gut! Die wesentlichen Konzepte sitzen.'
+    :'Gut gemacht. Wiederhole die Zusammenfassung und versuche es erneut.';
+  card.innerHTML='<div class="chapter-label">Abschluss</div>'
+    +'<h2 class="scene-title">Mission abgeschlossen</h2>'
+    +'<div class="score-final">'
+    +'<span class="medal">'+medal+'</span>'
+    +'<div class="score-big">'+state.score+' Punkte</div>'
+    +'<div class="score-sub">'+msg+'</div>'
+    +'</div>'
+    +'<div class="sum-list" style="margin-top:18px">'
+    +'<div class="sum-item"><span class="sum-icon">📚</span>'
+    +'<span class="sum-text">Bearbeite jetzt <strong>Materialien A–C</strong> in deinem Schülerbuch – du hast alles Nötige gelernt.</span></div>'
+    +'<div class="sum-item"><span class="sum-icon">🔭</span>'
+    +'<span class="sum-text">Beim nächsten klaren Abend: Finde den Großen Wagen oder – im Winter – den Gürtel des Orion am echten Nachthimmel.</span></div>'
+    +'</div>'
+    +'<button class="btn-restart" onclick="restartGame()">Nochmals spielen</button>';
+}
+function restartGame(){state.sceneIdx=0;state.score=0;state.totalWrong=0;currentId='intro';goTo('intro');}
+function saveResult(){
+  if(!state.name)return;
+  try{var r=JSON.parse(localStorage.getItem('sternwarte_results')||'[]');r.push({name:state.name,klasse:state.klasse,score:state.score,fehler:state.totalWrong,ts:new Date().toLocaleString('de-DE')});localStorage.setItem('sternwarte_results',JSON.stringify(r));}catch(e){}
+}
+
+/* ===== SCENE DATA ===== */
+var SCENES = [
+
+/* ── 0  INTRO / LOGIN ── */
+{ id:"intro", type:"intro" },
+
+/* ── 1  BRIEFING ── */
+{
+  id:"briefing", type:"story", next:"s_sterne",
+  chapter:"Kapitel 1", title:"Ankunft auf der Sternwarte Hohenpeißenberg",
+  dialog:[
+    "Dr. Fischer: \"Mia, gut, dass du pünktlich bist. Heute Nacht beobachten wir systematisch – von den Sternen bis zu den fernsten Galaxien.\"",
+    "Mia: \"Welches Instrument nehmen wir zuerst? Das Spektroskop oder das Teleskop?\""
+  ],
+  narrative:[
+    "Die Forschungssternwarte Hohenpeißenberg liegt auf dem gleichnamigen Berg in Oberbayern. An klaren Nächten sieht man von hier aus Tausende von Lichtpunkten – aber was steckt wirklich hinter ihnen?",
+    "Dr. Fischer erklärt: \"Wir gehen heute Nacht durch alle wichtigen Objekte, die wir am Nachthimmel sehen können. Zu jedem gibt es eine Frage – und die Antwort steckt immer im Text, den du gerade gelesen hast.\""
+  ],
+  infoBox:"Tipp: Lies jeden Abschnitt sorgfältig – alle Antworten stehen im Text.",
+  btnLabel:"Los geht's →"
+},
+
+/* ── 2  STERNE – Story ── */
+{
+  id:"s_sterne", type:"story", next:"q_sterne",
+  chapter:"Kapitel 1", title:"Was sind Sterne?",
+  dialog:[
+    "Mia: \"Das Spektroskop schlägt an. Was zeigt es an?\"",
+    "Dr. Fischer: \"Das Gerät misst die Strahlung dieses Objekts. Schau auf die Anzeige.\""
+  ],
+  narrative:[
+    "Das Spektralanalyse-Instrument meldet eindeutig: Im Inneren finden Kernreaktionen statt – Atome verschmelzen und setzen Energie frei.",
+    "Genau das ist das Kennzeichen eines Sterns. Sterne sind riesige, selbstleuchtende Gaskugeln. Ihre Energie stammt aus der Kernfusion im Inneren: Wasserstoffkerne verschmelzen zu Helium und setzen dabei gewaltige Energiemengen frei.",
+    "Unsere Sonne ist ebenfalls ein Stern – aber dazu kommen wir gleich. Wichtig ist: Nur Objekte, in denen Kernfusion stattfindet oder stattgefunden hat, nennen wir Sterne.",
+    "Die Sterne sind unterschiedlich hell, weil sie unterschiedlich weit entfernt und unterschiedlich groß sind. Der hellste Stern am Nachthimmel (abgesehen von der Sonne) ist Sirius – etwa 8,6 Lichtjahre von uns entfernt."
+  ],
+  infoBox:"Merkformel: Ein Stern = selbstleuchtende Gaskugel + Kernfusion im Inneren."
+},
+
+/* ── 3  STERNE – Quiz ── */
+{
+  id:"q_sterne", type:"quiz", next:"s_sonne",
+  chapter:"Kapitel 1", title:"Frage zu den Sternen",
+  narrative:[
+    "Du hast gerade den Spectralanalyse-Bericht gelesen. Jetzt kommt die entscheidende Frage."
+  ],
+  question:"Was meldet das Spektralanalyse-Instrument laut Text über das beobachtete Objekt?",
+  options:[
+    { text:"Im Inneren finden Kernreaktionen statt – Atome verschmelzen und setzen Energie frei.", correct:true,
+      feedback:"Genau! Das ist das Kennzeichen eines Sterns: Kernfusion erzeugt die Energie – das Spektroskop hat das eindeutig gemessen." },
+    { text:"Das Objekt reflektiert Sonnenlicht und ist deshalb sichtbar.",correct:false,
+      feedback:"Das gilt für Planeten, nicht für Sterne. Lies den Spectralanalyse-Bericht noch einmal." },
+    { text:"Das Objekt besteht aus Gestein und Eis und hat keinen eigenen Energieausstoß.",correct:false,
+      feedback:"Das beschreibt eher einen Kometen. Das Instrument zeigt etwas anderes – schau in den Text." },
+    { text:"Das Gerät kann keine Aussage treffen, weil das Objekt zu weit entfernt ist.",correct:false,
+      feedback:"Im Text steht das Gegenteil – das Instrument liefert einen klaren Befund." }
+  ]
+},
+
+/* ── 4  SONNE – Story ── */
+{
+  id:"s_sonne", type:"story", next:"q_sonne",
+  chapter:"Kapitel 1", title:"Die Sonne – ein ganz gewöhnlicher Stern",
+  dialog:[
+    "Mia: \"Aber die Sonne sieht doch ganz anders aus als die Sterne nachts – viel größer und heller!\"",
+    "Dr. Fischer: \"Das täuscht. Der einzige Unterschied ist die Entfernung – die Sonne steht uns um ein Vielfaches näher als jeder andere Stern.\""
+  ],
+  narrative:[
+    "Die Sonne ist im Grunde ein völlig gewöhnlicher Stern – gelb, mittlerer Größe, mittleren Alters. Ihr scheinbarer Größenunterschied zu den Sternen der Nacht hat einen einzigen Grund: Die nächstgelegenen Sterne nach der Sonne sind rund 270.000 Mal weiter entfernt.",
+    "Wie alle Sterne erzeugt die Sonne ihre Energie durch Kernfusion. Pro Sekunde werden dabei etwa 600 Millionen Tonnen Wasserstoff zu Helium umgewandelt.",
+    "Trotzdem hat die Sonne noch genug Brennstoff für weitere rund 5 Milliarden Jahre – sie befindet sich in der Mitte ihres Lebens.",
+    "Fazit: Wenn wir einen Stern nachts am Himmel sehen, schauen wir im Prinzip auf eine weit entfernte Sonne."
+  ],
+  infoBox:"Abstand Sonne–Erde: ca. 150 Millionen km (1 AE). Nächster anderer Stern (Proxima Centauri): 4,2 Lichtjahre ≈ 40 Billionen km."
+},
+
+/* ── 5  SONNE – Quiz ── */
+{
+  id:"q_sonne", type:"quiz", next:"s_planeten",
+  chapter:"Kapitel 1", title:"Frage zur Sonne",
+  narrative:[
+    "Im letzten Abschnitt hat Dr. Fischer einen wichtigen Satz gesagt. Hast du ihn behalten?"
+  ],
+  question:"Was sagt Dr. Fischer laut Text über den Unterschied zwischen der Sonne und anderen Sternen?",
+  options:[
+    { text:"Der einzige Unterschied ist die Entfernung – die Sonne steht uns um ein Vielfaches näher.",correct:true,
+      feedback:"Richtig! Dr. Fischer sagt das wörtlich. Die Sonne ist kein besonderer Stern – nur ein besonders naher." },
+    { text:"Die Sonne ist deutlich größer und massereicher als fast alle anderen Sterne.",correct:false,
+      feedback:"Das stimmt nicht mit dem Text überein. Dr. Fischer beschreibt die Sonne als mittlerer Größe. Lies die Passage noch einmal." },
+    { text:"Die Sonne brennt heißer, weil sie einen höheren Wasserstoffanteil hat.",correct:false,
+      feedback:"Das steht nicht im Text. Es geht um die Entfernung, nicht um die Zusammensetzung." },
+    { text:"Die Sonne ist jünger und deshalb noch heller als alte Sterne wie Sirius.",correct:false,
+      feedback:"Dr. Fischer nennt Alter und Helligkeit nicht als Unterschied. Schau, was er wirklich sagt." }
+  ]
+},
+
+/* ── 6  PLANETEN – Story ── */
+{
+  id:"s_planeten", type:"story", next:"q_planeten",
+  chapter:"Kapitel 2", title:"Planeten – Begleiter der Sterne",
+  dialog:[
+    "Mia: \"Das Teleskop zeigt jetzt einen Lichtpunkt, der nicht flimmert – ganz ruhig und klar.\"",
+    "Dr. Fischer: \"Genau hingeschaut. Der Planet fängt das Sonnenlicht auf und wirft es zurück – er leuchtet nicht selbst.\""
+  ],
+  narrative:[
+    "Planeten sind grundlegend anders als Sterne. Sie erzeugen kein eigenes Licht – sie reflektieren das Licht ihrer Zentralsterne.",
+    "Ein Planet muss drei Bedingungen erfüllen (laut Definition der Internationalen Astronomischen Union): Er kreist um einen Stern. Er hat genug Masse, um eine annähernd runde Form zu haben. Er hat seine Umlaufbahn von anderen Körpern freigeräumt.",
+    "Mia beobachtet Jupiter – den größten Planeten unseres Sonnensystems. Am ruhigen, nicht flimmernden Licht erkennt man Planeten: Da das Licht von einer messbaren Scheibe kommt (und nicht wie bei fernen Sternen nur von einem Punkt), flimmert es kaum.",
+    "In unserem Sonnensystem gibt es acht Planeten: Merkur, Venus, Erde, Mars, Jupiter, Saturn, Uranus und Neptun."
+  ],
+  infoBox:"Merkhilfe für die Planetenreihenfolge: Mein Vater Erklärt Mir Jeden Sonntag Unsere Neun Planeten – wobei \"Neun\" heute wegfällt, seit Pluto als Zwergplanet gilt."
+},
+
+/* ── 7  PLANETEN – Quiz ── */
+{
+  id:"q_planeten", type:"quiz", next:"s_monde",
+  chapter:"Kapitel 2", title:"Frage zu den Planeten",
+  narrative:[
+    "Dr. Fischer und Mia beobachten Jupiter. Was war Mias Schlüsselbeobachtung?"
+  ],
+  question:"Was beobachtet Mia laut Text an dem Planeten – und was schlussfolgert Dr. Fischer?",
+  options:[
+    { text:"Der Planet fängt das Sonnenlicht auf und wirft es zurück – er leuchtet nicht selbst.",correct:true,
+      feedback:"Perfekt! Das ist der entscheidende Unterschied zu Sternen: Planeten strahlen kein eigenes Licht aus, sondern reflektieren Sonnenlicht." },
+    { text:"Der Planet flimmert stark, weil er sehr weit entfernt ist.",correct:false,
+      feedback:"Im Text steht das Gegenteil – Planeten flimmern kaum. Das ist sogar ein Erkennungsmerkmal. Lies nach." },
+    { text:"Der Planet ist selbst ein Stern, nur kleiner und kälter als die Sonne.",correct:false,
+      feedback:"Nein – Planeten sind keine Sterne. Sie haben keine Kernfusion und kein eigenes Licht. Schau in den Text." },
+    { text:"Der Planet sendet Radiowellen aus, die das Spektroskop detektiert.",correct:false,
+      feedback:"Das steht nicht im Text. Es geht um sichtbares Licht, nicht um Radiowellen." }
+  ]
+},
+
+/* ── 8  MONDE – Story ── */
+{
+  id:"s_monde", type:"story", next:"q_monde",
+  chapter:"Kapitel 2", title:"Monde – Trabanten der Planeten",
+  dialog:[
+    "Mia: \"Und was ist mit unserem Mond? Der sieht manchmal so hell aus wie eine Lampe.\"",
+    "Dr. Fischer: \"Stell dir vor, die Sonne scheint nicht. Was passiert dann mit dem Mond?\"",
+    "Mia: \"Er wäre völlig dunkel – er hat ja kein eigenes Licht.\""
+  ],
+  narrative:[
+    "Monde – auch Satelliten oder Trabanten genannt – sind natürliche Himmelskörper, die einen Planeten umkreisen.",
+    "Unser Mond ist das hellste Objekt am Nachthimmel nach der Sonne – und doch erzeugt er kein einziges Photon selbst. Sein gesamtes sichtbares Licht ist reflektiertes Sonnenlicht.",
+    "Je nachdem, wie Sonne, Erde und Mond zueinander stehen, sehen wir unterschiedliche Mondphasen: Neumond (nicht sichtbar), zunehmende Sichel, Halbmond, Vollmond und wieder zurück.",
+    "Im Sonnensystem gibt es weit mehr als nur unseren Mond. Jupiter hat 95 bekannte Monde, Saturn sogar mehr als 140. Der größte Mond des Sonnensystems ist Ganymed – ein Mond des Jupiter, der sogar größer als der Planet Merkur ist."
+  ],
+  infoBox:"Mondphasen entstehen nicht durch den Schatten der Erde (das wäre eine Mondfinsternis), sondern durch die wechselnden Beleuchtungswinkel."
+},
+
+/* ── 9  MONDE – Quiz ── */
+{
+  id:"q_monde", type:"quiz", next:"s_saturn",
+  chapter:"Kapitel 2", title:"Frage zu den Monden",
+  narrative:[
+    "Erinnerst du dich an das Gedankenexperiment, das Mia und Dr. Fischer durchgespielt haben?"
+  ],
+  question:"Was antwortet Mia laut Text auf Dr. Fischers Frage – was passierte, wenn die Sonne nicht scheinen würde?",
+  options:[
+    { text:"Er wäre völlig dunkel – er hat kein eigenes Licht.",correct:true,
+      feedback:"Genau Mias Wortlaut aus dem Dialog! Der Mond leuchtet nur, weil er Sonnenlicht reflektiert." },
+    { text:"Er würde kälter werden, aber noch schwach glühen, weil er gespeicherte Wärme abstrahlt.",correct:false,
+      feedback:"Das steht nicht im Text. Der Mond hat keine nennenswerte eigene Wärmestrahlung im sichtbaren Bereich. Lies den Dialog." },
+    { text:"Er wäre von der Erde aus unsichtbar, weil die Erdatmosphäre kein Mondlicht streut.",correct:false,
+      feedback:"Die Atmosphäre spielt hier keine Rolle. Das Grundproblem ist ein anderes – schau in den Text." },
+    { text:"Er würde weiterhin leuchten, weil radioaktiver Zerfall im Mondinneren Licht erzeugt.",correct:false,
+      feedback:"Radioaktiver Zerfall erzeugt keine nennenswerte sichtbare Strahlung. Mias Antwort ist eindeutig." }
+  ]
+},
+
+/* ── 10  SATURN – Story (kein Quiz, Übergangsszene) ── */
+{
+  id:"s_saturn", type:"story", next:"s_sternbilder",
+  chapter:"Kapitel 2", title:"Ein Blick auf Saturn",
+  dialog:[
+    "Dr. Fischer: \"Schau durch das Okular. Was siehst du?\"",
+    "Mia: \"Unglaublich – das sieht aus wie ein Bild aus dem Lehrbuch!\"",
+    "Dr. Fischer: \"Und das ist echt. Saturns Ringsystem besteht hauptsächlich aus Eis und Gestein – Milliarden kleine Brocken, die ihn umkreisen.\""
+  ],
+  narrative:[
+    "Saturn ist der sechste Planet von der Sonne und nach Jupiter der zweitgrößte im Sonnensystem. Sein markantes Ringsystem macht ihn zu einem der beeindruckendsten Anblicke im Teleskop.",
+    "Die Ringe bestehen nicht aus einem festen Material – sie setzen sich aus unzähligen kleinen Partikeln zusammen, hauptsächlich Wassereis, die Saturn in einem flachen Scheibensystem umkreisen.",
+    "Saturn hat wie Jupiter eine ausgeprägte Gasatmosphäre. Seine mittlere Dichte ist so gering, dass er – theoretisch – auf Wasser schwimmen würde.",
+    "Saturns größter Mond Titan hat eine dichte Atmosphäre aus Stickstoff und besitzt Seen aus flüssigem Methan – er ist damit eines der interessantesten Objekte in der Suche nach außerirdischem Leben."
+  ],
+  btnLabel:"Weiter zur Navigation →"
+},
+
+/* ── 11  STERNBILDER – Story ── */
+{
+  id:"s_sternbilder", type:"story", next:"q_sternbilder",
+  chapter:"Kapitel 3", title:"Sternbilder – die Landkarte des Himmels",
+  dialog:[
+    "Dr. Fischer: \"Das GPS-Modul ist ausgefallen. Wir müssen die Teleskopausrichtung manuell kalibrieren.\"",
+    "Mia: \"Welches Sternbild nehmen wir als Referenz?\"",
+    "Dr. Fischer: \"Orion – sein Dreigürtel ist im Januar unverwechselbar und verlässlich sichtbar. Drei helle Sterne in einer fast perfekten Geraden – den kann man nicht verwechseln.\""
+  ],
+  narrative:[
+    "Sternbilder sind gedankliche Muster, die Menschen in Gruppen von Sternen hineinprojizierten. Sie haben keine physikalische Bedeutung – die Sterne eines Sternbildes können Tausende von Lichtjahren voneinander entfernt sein.",
+    "Trotzdem sind Sternbilder unverzichtbar: Sie teilen den Himmel in 88 benannte Regionen ein und ermöglichen eine präzise Orientierung. Astronomen verwenden sie auch heute noch zur Lagebeschreibung.",
+    "Der bekannteste Winterhimmel-Sternbild ist Orion. Sein markantestes Merkmal: drei helle Sterne in nahezu perfekter Linie – der sogenannte Dreigürtel oder Orionsgürtel (Mintaka, Alnilam, Alnitak).",
+    "Im Sommer dominieren andere Sternbilder. Das Sommerdreieck – bestehend aus den hellsten Sternen der Sternbilder Schwan, Leier und Adler – ist von Juli bis Oktober der auffälligste Anblick."
+  ],
+  infoBox:"Orientierungstrick: Verlängert man die Linie des Orionsgürtels nach links, gelangt man zu Sirius – dem hellsten Stern am Nachthimmel."
+},
+
+/* ── 12  STERNBILDER – Quiz ── */
+{
+  id:"q_sternbilder", type:"quiz", next:"s_sternbilder2",
+  chapter:"Kapitel 3", title:"Frage zu den Sternbildern",
+  narrative:[
+    "Das GPS ist ausgefallen – Dr. Fischer muss schnell ein Referenz-Sternbild wählen."
+  ],
+  question:"Welches Sternbild wählt Dr. Fischer zur Kalibrierung – und warum gerade dieses, laut Text?",
+  options:[
+    { text:"Orion – sein Dreigürtel ist im Januar unverwechselbar und verlässlich sichtbar.",correct:true,
+      feedback:"Richtig! Dr. Fischer nennt beide Aspekte im Dialog: die Unverwechselbarkeit des Dreigürtels und die sichere Sichtbarkeit im Januar." },
+    { text:"Großer Wagen – er zeigt immer Richtung Norden und ist ganzjährig sichtbar.",correct:false,
+      feedback:"Der Große Wagen ist zwar hilfreich, aber Dr. Fischer nennt ihn nicht. Schau in den Dialog." },
+    { text:"Sirius – als hellster Stern ist er das einfachste Referenzobjekt.",correct:false,
+      feedback:"Sirius ist hell, aber Dr. Fischer wählt ein ganzes Sternbild als Referenz, keinen Einzelstern. Lies den Dialog." },
+    { text:"Kassiopeia – das W-Muster ist besonders leicht erkennbar.",correct:false,
+      feedback:"Kassiopeia steht nicht im Text. Schau genau, was Dr. Fischer sagt." }
+  ]
+},
+
+/* ── 13  STERNBILDER 2 – Story (Sommerdreieck) ── */
+{
+  id:"s_sternbilder2", type:"story", next:"q_sternbilder2",
+  chapter:"Kapitel 3", title:"Das Sommerdreieck",
+  dialog:[
+    "Mia: \"Und im Sommer? Da sieht der Himmel ganz anders aus.\"",
+    "Dr. Fischer: \"Dann dominiert das Sommerdreieck. Deneb im Schwan, Wega in der Leier, Atair im Adler – drei leuchtend helle Sterne, die ein riesiges Dreieck spannen.\""
+  ],
+  narrative:[
+    "Das Sommerdreieck ist kein offizielles Sternbild, sondern ein sogenanntes Asterismus – eine auffällige Sterngruppe aus verschiedenen Sternbildern.",
+    "Es besteht aus drei besonders hellen Sternen: Deneb (im Sternbild Schwan), Wega (im Sternbild Leier) und Atair (im Sternbild Adler). Diese drei Sterne sind von Juli bis Oktober gegen Mitternacht hoch oben am Himmel zu finden.",
+    "Wega ist mit einer Entfernung von nur 25 Lichtjahren einer der nächsten hellen Sterne. Deneb hingegen, obwohl ähnlich hell, ist in Wirklichkeit rund 2.600 Lichtjahre entfernt – er leuchtet also intrinsisch viel stärker.",
+    "Das zeigt: Sterne, die am Himmel gleich hell wirken, können physikalisch völlig verschieden sein."
+  ],
+  infoBox:"Wega und Atair: ähnliche scheinbare Helligkeit. Aber Atair liegt 17 Lichtjahre entfernt, Deneb rund 2.600 – ein 150-facher Unterschied!"
+},
+
+/* ── 14  STERNBILDER 2 – Quiz ── */
+{
+  id:"q_sternbilder2", type:"quiz", next:"sort_planeten",
+  chapter:"Kapitel 3", title:"Frage zum Sommerdreieck",
+  narrative:[
+    "Dr. Fischer hat die drei Sterne des Sommerdreiecks genau genannt."
+  ],
+  question:"Aus welchen drei Sternbildern stammen die Sterne des Sommerdreiecks laut Dr. Fischers Aussage?",
+  options:[
+    { text:"Schwan, Leier und Adler.",correct:true,
+      feedback:"Perfekt – genau Fischers Wortlaut: Deneb im Schwan, Wega in der Leier, Atair im Adler." },
+    { text:"Orion, Großer Bär und Kassiopeia.",correct:false,
+      feedback:"Das sind bekannte Sternbilder, aber nicht die des Sommerdreiecks. Lies den Dialog erneut." },
+    { text:"Skorpion, Schütze und Steinbock.",correct:false,
+      feedback:"Das sind Tierkreissternbilder – nicht die drei, die Dr. Fischer nennt." },
+    { text:"Perseus, Andromeda und Pegasus.",correct:false,
+      feedback:"Dr. Fischer nennt andere Sternbilder. Schau in den Dialog." }
+  ]
+},
+
+/* ── 15  SORT – Planetenreihenfolge ── */
+{
+  id:"sort_planeten", type:"sort", next:"s_sonnensystem",
+  chapter:"Kapitel 2", title:"Sortieraufgabe: Planeten in Reihenfolge",
+  question:"Bringe die acht Planeten in die richtige Reihenfolge – vom sonnennächsten zum sonnenfernsten.",
+  items:[
+    "Merkur","Venus","Erde","Mars","Jupiter","Saturn","Uranus","Neptun"
+  ]
+},
+
+/* ── 16  SONNENSYSTEM – Story ── */
+{
+  id:"s_sonnensystem", type:"story", next:"s_asteroiden",
+  chapter:"Kapitel 4", title:"Das Sonnensystem im Überblick",
+  dialog:[
+    "Mia: \"Wir haben jetzt Sterne, Planeten und Monde – aber was ist noch so alles da draußen?\"",
+    "Dr. Fischer: \"Eine ganze Menge. Asteroiden, Meteore, Kometen – und das alles gebunden in unserem Sonnensystem.\""
+  ],
+  narrative:[
+    "Das Sonnensystem besteht aus der Sonne und allem, was sie gravitativ gebunden hält: acht Planeten, mehr als 200 bekannte Monde, Tausende Asteroiden, Milliarden Kometen und zahlose Meteoroide.",
+    "Die Planeten teilen sich in zwei Gruppen: Die inneren, felsigen Planeten (Merkur, Venus, Erde, Mars) und die äußeren Gasriesen (Jupiter, Saturn) sowie Eisriesen (Uranus, Neptun).",
+    "Zwischen Mars und Jupiter liegt der Asteroidengürtel – eine Region, in der sich Millionen kleiner Felsbrocken befinden, die sich nie zu einem Planeten zusammengeschlossen haben.",
+    "Am äußersten Rand des Sonnensystems, jenseits der Neptunbahn, liegt die Oortschen Wolke – eine riesige, sphärische Hülle aus Milliarden eisiger Körper. Von hier stammen viele Kometen."
+  ],
+  btnLabel:"Weiter zu den Asteroiden →"
+},
+
+/* ── 17  ASTEROIDEN – Story ── */
+{
+  id:"s_asteroiden", type:"story", next:"q_asteroiden",
+  chapter:"Kapitel 4", title:"Asteroiden – die Kleinplaneten",
+  dialog:[
+    "Mia: \"Der Asteroidengürtel – klingt nach einer galaktischen Autobahn voller Felsen.\"",
+    "Dr. Fischer: \"Fast. Aber vergiss nicht: Asteroiden sind keine Planeten – sie haben ihre Umlaufbahn nicht freigeräumt. Deshalb heißen sie Kleinplaneten oder Asteroiden.\""
+  ],
+  narrative:[
+    "Asteroiden sind Kleinkörper im Sonnensystem, meist aus Gestein oder Metall. Die meisten befinden sich im Asteroidengürtel zwischen Mars und Jupiter.",
+    "Die Frage, warum sie kein Planet wurden, hat eine einfache Antwort: der riesige Gravitationseinfluss Jupiters hat verhindert, dass sich das Material zu einem Planeten zusammenballt.",
+    "Laut der Definition der Internationalen Astronomischen Union ist ein Planet ein Objekt, das seine Umlaufbahn von anderen Körpern freigeräumt hat. Da Asteroiden das nicht getan haben, heißen sie Kleinplaneten oder Asteroiden.",
+    "Der größte Asteroid ist Ceres mit rund 940 km Durchmesser. Er gilt heute sogar als Zwergplanet. NASA-Sonde Dawn hat ihn zwischen 2015 und 2018 eingehend untersucht und geheimnisvolle helle Flecken in einem Krater gefunden – verdampfendes Salz aus unterirdischem Wasser."
+  ],
+  infoBox:"Seltenes Ereignis: Jedes Jahr tritt etwa 1 Asteroid mit mehr als 1 Meter Durchmesser in die Erdatmosphäre ein – er verglüht aber nahezu immer vollständig."
+},
+
+/* ── 18  ASTEROIDEN – Quiz ── */
+{
+  id:"q_asteroiden", type:"quiz", next:"s_meteore",
+  chapter:"Kapitel 4", title:"Frage zu den Asteroiden",
+  narrative:[
+    "Dr. Fischer hat den entscheidenden Unterschied zwischen Asteroiden und Planeten klar benannt."
+  ],
+  question:"Warum sind Asteroiden laut Dr. Fischer keine Planeten – was ist der entscheidende Unterschied?",
+  options:[
+    { text:"Sie haben ihre Umlaufbahn nicht freigeräumt – deshalb heißen sie Kleinplaneten oder Asteroiden.",correct:true,
+      feedback:"Exakt Fischers Wortlaut! Das ist das offizielle Kriterium der Internationalen Astronomischen Union." },
+    { text:"Sie sind zu klein und unrund, um als Planet zu gelten.",correct:false,
+      feedback:"Größe und Form spielen eine Rolle (zweites Kriterium), aber Dr. Fischer nennt explizit ein anderes Merkmal. Lies seinen Satz noch einmal." },
+    { text:"Sie bestehen aus Gestein und Metall statt aus Gas.",correct:false,
+      feedback:"Das beschreibt zwar viele Asteroiden, ist aber nicht das Kriterium, das Dr. Fischer nennt." },
+    { text:"Sie haben keinen eigenen Mond und können deshalb keine Planeten sein.",correct:false,
+      feedback:"Manche Asteroiden haben sogar kleine Monde. Das steht nicht im Text." }
+  ]
+},
+
+/* ── 19  METEORE – Story ── */
+{
+  id:"s_meteore", type:"story", next:"q_meteore",
+  chapter:"Kapitel 4", title:"Meteoroide, Meteore, Meteoriten",
+  dialog:[
+    "Mia: \"Was ist das – da, ein Lichtblitz am Himmel!\"",
+    "Dr. Fischer: \"Eine Sternschnuppe. Ein kleiner Brocken tritt in die Atmosphäre ein. Er erhitzt sich auf über 1.500 Grad – er verglüht und ist als Meteor sichtbar.\""
+  ],
+  narrative:[
+    "Meteoroide sind kleine Körper im Weltraum – Gesteinsbrocken oder Staubpartikel. Treten sie in die Erdatmosphäre ein, nennt man das Leuchtphänomen Meteor – im Volksmund Sternschnuppe.",
+    "Die enorme Reibung mit der Luft erhitzt den Brocken auf über 1.500 Grad Celsius. Dabei verglüht er vollständig oder fast vollständig. Was dann zu sehen ist, ist nicht der Stein selbst, sondern das leuchtende erhitzte Gas rund um ihn.",
+    "Falls ein Rest den Erdboden erreicht, nennen wir ihn Meteorit. Meteoriten sind wertvolle Forschungsobjekte – sie können Material aus der Frühzeit des Sonnensystems enthalten.",
+    "Besonders viele Meteore sieht man, wenn die Erde die Staubbahn eines Kometen durchquert. Diese sogenannten Meteorschauer haben feste Termine: Die Perseiden (August) und Leoniden (November) sind die bekanntesten."
+  ],
+  infoBox:"Begriffe: Meteoroid (im Weltraum) → Meteor (Leuchtphänomen in der Atmosphäre) → Meteorit (Überrest am Boden)."
+},
+
+/* ── 20  METEORE – Quiz ── */
+{
+  id:"q_meteore", type:"quiz", next:"s_kometen",
+  chapter:"Kapitel 4", title:"Frage zu den Meteoren",
+  narrative:[
+    "Dr. Fischer beschreibt genau, was passiert – sogar eine konkrete Temperatur nennt er."
+  ],
+  question:"Auf wie viel Grad erhitzt sich der Brocken laut Dr. Fischer – und was ist die Folge?",
+  options:[
+    { text:"Auf über 1.500 Grad – er verglüht und ist als Meteor (Sternschnuppe) sichtbar.",correct:true,
+      feedback:"Wörtlich aus dem Text! Dr. Fischer nennt 1.500 Grad und erklärt direkt, was dann sichtbar ist." },
+    { text:"Auf etwa 800 Grad – er schmilzt und bildet eine Schmelzkruste.",correct:false,
+      feedback:"800 Grad ist nicht die Zahl, die Dr. Fischer nennt. Und das Schmelzen beschreibt das Phänomen unvollständig. Lies nach." },
+    { text:"Auf über 3.000 Grad – er ionisiert und leuchtet wie ein Plasma.",correct:false,
+      feedback:"Die Temperatur stimmt nicht mit dem Text überein. Schau auf Dr. Fischers genaue Angabe." },
+    { text:"Er erhitzt sich kaum – das Licht entsteht durch Reibungselektrizität.",correct:false,
+      feedback:"Das ist physikalisch falsch und steht nicht im Text. Reibungswärme ist der Grund." }
+  ]
+},
+
+/* ── 21  KOMETEN – Story ── */
+{
+  id:"s_kometen", type:"story", next:"q_kometen",
+  chapter:"Kapitel 4", title:"Kometen – Schweifsterne",
+  dialog:[
+    "Dr. Fischer: \"Kometen sind die dramatischsten Erscheinungen am Himmel. Hast du eine Idee, wie ihr Schweif entsteht?\"",
+    "Mia: \"Durch die Hitze der Sonne... aber Eis verdampft doch erst, wenn es geschmolzen ist?\"",
+    "Dr. Fischer: \"Normalerweise ja. Aber im Vakuum des Weltraums gilt das nicht: Sublimation – das Eis verdampft direkt zu Gas, ohne vorher zu schmelzen.\""
+  ],
+  narrative:[
+    "Kometen sind Kleinkörper aus Eis, Gestein und Staub – oft beschrieben als schmutzige Schneebälle. Sie stammen aus dem äußeren Sonnensystem (Kuipergürtel oder Oortsche Wolke) und haben extrem langgestreckte Umlaufbahnen.",
+    "Wenn ein Komet sich der Sonne nähert, passiert etwas Besonderes: Das Eis verdampft durch Sublimation direkt zu Gas, ohne vorher zu schmelzen. Dieses Gas und der mitgerissene Staub bilden eine leuchtende Hülle (Koma) und einen Schweif.",
+    "Der Schweif zeigt immer von der Sonne weg – nicht in Fahrtrichtung, sondern weggeblasen durch den Sonnenwind.",
+    "Der bekannteste Komet ist der Halleysche Komet. Er umrundet die Sonne etwa alle 75 bis 76 Jahre und ist von der Erde mit bloßem Auge sichtbar. Das letzte Mal war er 1986 gut sichtbar; die nächste Sichtung wird etwa 2061 erwartet."
+  ],
+  infoBox:"Zwei Schweife: Ein Komet hat oft zwei: einen Ionenschweif (blau, gerade, direkt von der Sonne weg) und einen Staubschweif (weißlich, gebogen, folgt der Bahn)."
+},
+
+/* ── 22  KOMETEN – Quiz ── */
+{
+  id:"q_kometen", type:"quiz", next:"s_galaxien",
+  chapter:"Kapitel 4", title:"Frage zu den Kometen",
+  narrative:[
+    "Dr. Fischer erklärt einen physikalischen Prozess, der den Kometenschweif erklärt."
+  ],
+  question:"Wie heißt der physikalische Prozess, der den Kometenschweif erklärt – laut Dr. Fischer?",
+  options:[
+    { text:"Sublimation – das Eis verdampft direkt zu Gas, ohne vorher zu schmelzen.",correct:true,
+      feedback:"Wort für Wort aus dem Dialog! Sublimation ist der Schlüsselprozess: fester Zustand direkt zu gasförmig." },
+    { text:"Kondensation – das Gas kühlt ab und bildet sichtbare Eiskristalle.",correct:false,
+      feedback:"Kondensation ist das Gegenteil. Dr. Fischer beschreibt etwas anderes. Schau in den Dialog." },
+    { text:"Verdunstung – das Eis schmilzt zuerst und verdunstet dann von der Oberfläche.",correct:false,
+      feedback:"Fast richtig, aber nicht ganz: Verdunstung setzt Schmelzen voraus. Dr. Fischer betont, dass das Schmelzen im Vakuum entfällt." },
+    { text:"Ionisation – Sonnenstrahlung trennt Elektronen vom Gas ab.",correct:false,
+      feedback:"Ionisation erklärt den bläulichen Ionenschweif, aber Dr. Fischer nennt einen anderen Prozess als Hauptmechanismus." }
+  ]
+},
+
+/* ── 23  GALAXIEN – Story ── */
+{
+  id:"s_galaxien", type:"story", next:"q_galaxien",
+  chapter:"Kapitel 5", title:"Galaxien – Inseln im Universum",
+  dialog:[
+    "Mia: \"Und wir – wo stehen wir in diesem ganzen Universum?\"",
+    "Dr. Fischer: \"In der Milchstraße, einer Spiralgalaxie mit rund 200 bis 400 Milliarden Sternen. Unser Sonnensystem liegt etwa 27.000 Lichtjahre vom Zentrum entfernt – ziemlich weit draußen in einem der Spiralarme.\""
+  ],
+  narrative:[
+    "Galaxien sind riesige Ansammlungen von Sternen, Gas, Staub und Dunkler Materie, die durch Gravitation zusammengehalten werden. Unsere eigene Galaxie heißt Milchstraße.",
+    "Die Milchstraße ist eine Balkenspirale – sie hat einen zentralen Balken und mehrere Spiralarme. Unser Sonnensystem liegt im Orionarm, etwa 27.000 Lichtjahre vom galaktischen Zentrum entfernt.",
+    "Das Licht, das wir als Milchstraßenband am Nachthimmel sehen, ist der Blick in die Scheibe unserer Galaxie – von innen heraus. Wir sehen besonders viele Sterne, wenn wir zum Zentrum hin schauen (Richtung Schütze).",
+    "Das Universum enthält schätzungsweise 200 Milliarden Galaxien. Die uns nächste große Galaxie ist Andromeda – rund 2,5 Millionen Lichtjahre entfernt – und mit bloßem Auge als schwacher Fleck sichtbar."
+  ],
+  infoBox:"Lichtjahr: Die Strecke, die Licht in einem Jahr zurücklegt – rund 9,46 Billionen km. Ein Lichtjahr ist eine Entfernung, keine Zeitangabe!"
+},
+
+/* ── 24  GALAXIEN – Quiz ── */
+{
+  id:"q_galaxien", type:"quiz", next:"app_a",
+  chapter:"Kapitel 5", title:"Frage zu den Galaxien",
+  narrative:[
+    "Dr. Fischer nennt eine sehr genaue Zahl. Hast du sie behalten?"
+  ],
+  question:"Wie weit ist unser Sonnensystem laut Dr. Fischer vom Zentrum der Milchstraße entfernt?",
+  options:[
+    { text:"Etwa 27.000 Lichtjahre.",correct:true,
+      feedback:"Richtig! Dr. Fischer nennt diese Zahl exakt – 27.000 Lichtjahre, im Orionarm der Milchstraße." },
+    { text:"Etwa 2,5 Millionen Lichtjahre.",correct:false,
+      feedback:"Das ist die Entfernung zur Andromeda-Galaxie – steht im Text, aber als andere Angabe. Achte darauf, um welche Entfernung es geht." },
+    { text:"Etwa 8.000 Lichtjahre.",correct:false,
+      feedback:"Diese Zahl nennt Dr. Fischer nicht. Lies seinen Satz noch einmal genau." },
+    { text:"Etwa 100.000 Lichtjahre.",correct:false,
+      feedback:"Das ist ungefähr der Durchmesser der Milchstraße – nicht die gesuchte Entfernung." }
+  ]
+},
+
+/* ── 25  APP_A – ColMatch: Himmelskörper zuordnen ── */
+{
+  id:"app_a", type:"colmatch", next:"app_b",
+  chapter:"Anwendung", title:"Zuordnung: Himmelskörper",
+  narrative:"Ordne jedem Beispiel den richtigen Oberbegriff zu. Klicke zuerst auf ein Objekt links, dann auf den passenden Begriff rechts.",
+  pairs:[
+    { left:"Sonne",        right:"Stern" },
+    { left:"Jupiter",      right:"Planet" },
+    { left:"Erdmond",      right:"Mond (Satellit)" },
+    { left:"Halley",       right:"Komet" },
+    { left:"Perseiden",    right:"Meteorschauer" },
+    { left:"Ceres",        right:"Asteroid" }
+  ]
+},
+
+/* ── 26  APP_B – Quiz: Anwendung ── */
+{
+  id:"app_b", type:"quiz", next:"app_b2",
+  chapter:"Anwendung", title:"Material B – Anwendungsfrage",
+  narrative:[
+    "Eine klassische Prüfungsfrage aus dem Bereich Sonnensystem. Nutze alles, was du in dieser Nacht gelernt hast."
+  ],
+  question:"Ein Schüler sagt: \"Der Mond leuchtet selbst, weil man ihn auch ohne Taschenlampe sehen kann.\" Was ist daran falsch?",
+  options:[
+    { text:"Der Mond reflektiert nur Sonnenlicht – er erzeugt kein eigenes Licht.",correct:true,
+      feedback:"Richtig! Der Mond hat keine Energiequelle. Was wir sehen, ist reflektiertes Sonnenlicht. Bei Neumond ist er nicht sichtbar, weil die Sonnenseite von uns abgewandt ist." },
+    { text:"Der Mond leuchtet tatsächlich selbst – durch radioaktiven Zerfall im Inneren.",correct:false,
+      feedback:"Radioaktiver Zerfall erzeugt keine nennenswerte sichtbare Strahlung. Der Mond leuchtet nicht selbst." },
+    { text:"Der Schüler hat recht – der Mond ist eine Art kleiner, kalter Stern.",correct:false,
+      feedback:"Ein Stern hat Kernfusion. Der Mond hat weder Kernfusion noch eigenes Licht." },
+    { text:"Der Schüler verwechselt den Mond mit der Sonne.",correct:false,
+      feedback:"Die Aussage hat einen konkreten physikalischen Fehler – der ist nicht die Verwechslung mit der Sonne." }
+  ]
+},
+
+/* ── 27  APP_B2 – Story ── */
+{
+  id:"app_b2", type:"story", next:"app_c",
+  chapter:"Anwendung", title:"Licht und seine Quellen",
+  dialog:[
+    "Mia: \"Ich verstehe das jetzt viel besser – Sterne leuchten selbst, alles andere reflektiert.\"",
+    "Dr. Fischer: \"Fast. Planeten, Monde und Asteroiden reflektieren. Kometen haben einen Eigenanteil durch Gas-Fluoreszenz – aber der ist gering. Und die meisten Objekte würden im Dunkeln verschwinden, ohne die Sonne.\""
+  ],
+  narrative:[
+    "In unserem Sonnensystem gibt es genau einen selbstleuchtenden Körper: die Sonne. Alles andere – Planeten, Monde, Asteroiden, Kometen – ist nur sichtbar, weil es Sonnenlicht reflektiert oder streut.",
+    "Das hat praktische Konsequenzen: Ein Raumschiff hinter der Sonne ist unsichtbar, solange es kein eigenes Licht aussendet. Planeten ohne Sonne wären schwarz wie Kohle.",
+    "Wenn Astronomen nach Exoplaneten – Planeten um andere Sterne – suchen, nutzen sie genau diese Tatsache: Ein Planet gibt selbst kein Licht ab, deshalb muss man ihn indirekt nachweisen, zum Beispiel durch den Dimmungseffekt, wenn er vor dem Stern vorbeizieht."
+  ],
+  btnLabel:"Weiter →"
+},
+
+/* ── 28  APP_C – ColMatch: Sterne und Sternbilder ── */
+{
+  id:"app_c", type:"colmatch", next:"zusammenfassung",
+  chapter:"Anwendung", title:"Zuordnung: Sterne und ihre Sternbilder",
+  narrative:"Ordne jedem Stern das richtige Sternbild zu.",
+  pairs:[
+    { left:"Betelgeuse", right:"Orion" },
+    { left:"Deneb",      right:"Schwan" },
+    { left:"Wega",       right:"Leier" },
+    { left:"Atair",      right:"Adler" },
+    { left:"Sirius",     right:"Großer Hund" },
+    { left:"Polaris",    right:"Kleiner Bär" }
+  ]
+},
+
+/* ── 29  ZUSAMMENFASSUNG ── */
+{
+  id:"zusammenfassung", type:"summary", next:"reflexion",
+  chapter:"Abschluss", title:"Was haben wir gelernt?",
+  items:[
+    { icon:"⭐", text:"Sterne sind selbstleuchtende Gaskugeln – ihre Energie stammt aus Kernfusion." },
+    { icon:"☀️", text:"Die Sonne ist ein ganz gewöhnlicher Stern – der einzige Unterschied zu anderen Sternen ist die geringe Entfernung." },
+    { icon:"🪐", text:"Planeten reflektieren Sonnenlicht, leuchten nicht selbst, und haben ihre Umlaufbahn freigeräumt." },
+    { icon:"🌕", text:"Monde (Satelliten) umkreisen Planeten – ihr Licht ist geliehenes Sonnenlicht." },
+    { icon:"🔭", text:"Sternbilder sind Orientierungshilfen – die Sterne darin haben keine physikalische Verbindung." },
+    { icon:"🪨", text:"Asteroiden haben ihre Umlaufbahn nicht freigeräumt – deshalb gelten sie nicht als Planeten." },
+    { icon:"💫", text:"Meteore entstehen, wenn Meteoroide in der Atmosphäre auf über 1.500 Grad erhitzt werden und verglühen." },
+    { icon:"☄️", text:"Kometenschweife entstehen durch Sublimation: Eis verdampft direkt zu Gas, ohne zu schmelzen." },
+    { icon:"🌌", text:"Unser Sonnensystem liegt 27.000 Lichtjahre vom Zentrum der Milchstraße entfernt – in einem Spiralarm." }
+  ]
+},
+
+/* ── 30  REFLEXION ── */
+{
+  id:"reflexion", type:"reflection", next:"ende",
+  chapter:"Abschluss", title:"Reflexion",
+  intro:"Du hast heute Nacht alle wichtigen Objekte des Sonnensystems kennengelernt. Welcher Gedanke beschäftigt dich am meisten?",
+  options:[
+    {
+      text:"Dass die Sonne eigentlich nur ein ganz normaler Stern ist.",
+      feedback:"Das ist tatsächlich eine der beeindruckendsten Erkenntnisse der modernen Astronomie. Es gibt Milliarden Sterne wie unsere Sonne – mit potenziell ähnlichen Planetensystemen. Sind wir allein?"
+    },
+    {
+      text:"Wie winzig unser Sonnensystem in der Milchstraße ist.",
+      feedback:"Die Milchstraße hat einen Durchmesser von rund 100.000 Lichtjahren – unser Sonnensystem ist darin unsichtbar klein. Und die Milchstraße ist nur eine von Hunderten Milliarden Galaxien."
+    },
+    {
+      text:"Dass alles Licht außer von Sternen nur geliehenes Licht ist.",
+      feedback:"Ein wunderbarer Gedanke! Alles, was wir am Nachthimmel sehen (außer Sternen), leuchtet nicht selbst. Ohne Sterne wäre das Universum dunkel – und zwar absolut dunkel."
+    },
+    {
+      text:"Wie viel wir von der Erde aus erkennen können – ohne hinzufliegen.",
+      feedback:"Genau! Die Spektralanalyse verrät uns die chemische Zusammensetzung eines Sterns, der Milliarden Lichtjahre entfernt ist. Das ist die Stärke der Physik: Messen ohne Anfassen."
+    }
+  ]
+},
+
+/* ── 31  ENDE ── */
+{ id:"ende", type:"end" }
+
+]; /* end SCENES */
+
+/* ══════════════════════════════════════════
+   LEHRERANSICHT
+══════════════════════════════════════════ */
+var TEACHER_PW = 'ursula';
+var teacherUnlocked = false;
+
+function openTeacher(){
+  document.getElementById('teacher-overlay').classList.remove('hidden');
+  document.body.style.overflow='hidden';
+  if(!teacherUnlocked){
+    document.getElementById('t-pw-screen').classList.remove('hidden');
+    document.getElementById('t-results-screen').classList.add('hidden');
+    document.getElementById('t-pw-err').textContent='';
+    document.getElementById('t-pw-input').value='';
+    setTimeout(function(){document.getElementById('t-pw-input').focus();},80);
+  } else {
+    renderTeacherTable();
+  }
+}
+
+function closeTeacher(){
+  document.getElementById('teacher-overlay').classList.add('hidden');
+  document.body.style.overflow='';
+}
+
+function checkTeacherPw(){
+  var val=(document.getElementById('t-pw-input').value||'').trim();
+  if(val===TEACHER_PW){
+    teacherUnlocked=true;
+    document.getElementById('t-pw-screen').classList.add('hidden');
+    document.getElementById('t-results-screen').classList.remove('hidden');
+    renderTeacherTable();
+  } else {
+    var err=document.getElementById('t-pw-err');
+    err.textContent='Falsches Passwort. Bitte erneut versuchen.';
+    document.getElementById('t-pw-input').value='';
+    document.getElementById('t-pw-input').focus();
+  }
+}
+
+function getResults(){
+  try{return JSON.parse(localStorage.getItem('sternwarte_results')||'[]');}catch(e){return [];}
+}
+
+function renderTeacherTable(){
+  var results=getResults();
+  var sortVal=document.getElementById('t-sort-sel').value;
+
+  /* sort */
+  results.sort(function(a,b){
+    if(sortVal==='score_desc') return (b.score||0)-(a.score||0);
+    if(sortVal==='score_asc')  return (a.score||0)-(b.score||0);
+    if(sortVal==='name_asc')   return (a.name||'').localeCompare(b.name||'','de');
+    if(sortVal==='klasse_asc') return (a.klasse||'').localeCompare(b.klasse||'','de');
+    /* default: ts_desc – newest first; use index as fallback */
+    return 0;
+  });
+  if(sortVal==='ts_desc') results.reverse();
+
+  /* stats */
+  var statsDiv=document.getElementById('t-stats');
+  var n=results.length;
+  var avgScore=n?Math.round(results.reduce(function(s,r){return s+(r.score||0);},0)/n):0;
+  var maxScore=n?Math.max.apply(null,results.map(function(r){return r.score||0;})):0;
+  var avgErr=n?Math.round(results.reduce(function(s,r){return s+(r.fehler||0);},0)/n):0;
+
+  /* max possible score: roughly 10 pts × 10 quizzes + 20 sort + 6×10 colmatch */
+  var MAX_PTS = 280;
+
+  statsDiv.innerHTML=
+    '<div class="t-stat"><span class="t-stat-val">'+n+'</span><span class="t-stat-lbl">Abgaben</span></div>'
+   +'<div class="t-stat"><span class="t-stat-val">'+avgScore+'</span><span class="t-stat-lbl">Ø Punkte</span></div>'
+   +'<div class="t-stat"><span class="t-stat-val">'+maxScore+'</span><span class="t-stat-lbl">Höchste Punktzahl</span></div>'
+   +'<div class="t-stat"><span class="t-stat-val">'+avgErr+'</span><span class="t-stat-lbl">Ø Fehler</span></div>';
+
+  /* table body */
+  var tbody=document.getElementById('t-tbody');
+  if(!n){
+    tbody.innerHTML='<tr><td colspan="6" class="t-empty">Noch keine Ergebnisse gespeichert.</td></tr>';
+    return;
+  }
+  tbody.innerHTML='';
+  results.forEach(function(r,i){
+    var score=r.score||0;
+    var pct=Math.min(100,Math.round((score/MAX_PTS)*100));
+    var barColor=pct>=70?'#4caf50':pct>=40?'#f0c040':'#e53935';
+    var tr=document.createElement('tr');
+    tr.innerHTML=
+      '<td style="color:var(--dim);font-size:.8rem">'+(i+1)+'</td>'
+     +'<td style="font-weight:600;color:#fff">'+esc(r.name||'–')+'</td>'
+     +'<td>'+esc(r.klasse||'–')+'</td>'
+     +'<td><div class="t-score-bar">'
+       +'<span style="min-width:34px;font-weight:700;color:var(--gold)">'+score+'</span>'
+       +'<div class="t-bar-bg"><div class="t-bar-fill" style="width:'+pct+'%;background:'+barColor+'"></div></div>'
+       +'<span style="font-size:.75rem;color:var(--dim)">'+pct+'%</span>'
+     +'</div></td>'
+     +'<td style="color:'+(r.fehler>5?'var(--amber)':'var(--dim)')+'">'+( r.fehler||0)+'</td>'
+     +'<td style="font-size:.8rem;color:var(--dim)">'+esc(r.ts||'–')+'</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function exportCSV(){
+  var results=getResults();
+  if(!results.length){alert('Keine Ergebnisse vorhanden.');return;}
+  var header='Name,Klasse,Punkte,Fehler,Datum';
+  var rows=results.map(function(r){
+    return [r.name,r.klasse,r.score,r.fehler,r.ts].map(function(v){
+      return '"'+(String(v||'').replace(/"/g,'""'))+'"';
+    }).join(',');
+  });
+  var csv='﻿'+header+'\n'+rows.join('\n'); /* BOM for Excel */
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;
+  a.download='sternwarte_ergebnisse.csv';
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},200);
+}
+
+function confirmClear(){
+  localStorage.removeItem('sternwarte_results');
+  document.getElementById('t-confirm').classList.add('hidden');
+  renderTeacherTable();
+}
+
+/* Overlay schließen wenn außerhalb geklickt */
+document.getElementById('teacher-overlay').addEventListener('click',function(e){
+  if(e.target===this)closeTeacher();
+});
+
+goTo('intro');
+</script>
+</body>
+</html>
